@@ -1,25 +1,46 @@
 ---
 title: "Reproducible Research: Peer Assessment 1"
-output: 
-  html_document:
-    keep_md: true
+output: html_document
 ---
-
 
 ## Loading and preprocessing the data
 
-
-
-## What is mean total number of steps taken per day?
-
-
+```{r}
+activity <- read.csv("Reproducible Research/week2/activity.csv")
+activity$date <- as.Date(activity$date)
+steps_per_day <- aggregate(steps ~ date, data = activity, sum, na.rm = TRUE)
+hist(steps_per_day$steps, main = "Histogram of Total Steps per Day", xlab = "Total steps per day", col = "lightblue")
+mean(steps_per_day$steps)
+median(steps_per_day$steps)
 
 ## What is the average daily activity pattern?
 
+```{r}
+avg_interval <- aggregate(steps ~ interval, data = activity, mean, na.rm = TRUE)
+plot(avg_interval$interval, avg_interval$steps, type = "l", main = "Average Daily Activity Pattern", xlab = "5-minute interval", ylab = "Average steps")
+avg_interval$interval[which.max(avg_interval$steps)]
 
+sum(is.na(activity$steps))
 
-## Imputing missing values
-
-
+```{r}
+filled_data <- activity
+avg_interval <- aggregate(steps ~ interval, data = activity, mean, na.rm = TRUE)
+for(i in 1:nrow(filled_data)){
+  if(is.na(filled_data$steps[i])){
+    filled_data$steps[i] <- avg_interval$steps[avg_interval$interval == filled_data$interval[i]]
+  }
+}
+steps_filled_per_day <- aggregate(steps ~ date, data = filled_data, sum)
+hist(steps_filled_per_day$steps, main = "Histogram After Imputation", xlab = "Total steps per day", col = "lightgreen")
+mean(steps_filled_per_day$steps)
+median(steps_filled_per_day$steps)
 
 ## Are there differences in activity patterns between weekdays and weekends?
+
+```{r}
+filled_data$day <- weekdays(filled_data$date)
+filled_data$daytype <- ifelse(filled_data$day %in% c("Saturday","Sunday"), "weekend", "weekday")
+filled_data$daytype <- as.factor(filled_data$daytype)
+avg_daytype <- aggregate(steps ~ interval + daytype, data = filled_data, mean)
+library(lattice)
+xyplot(steps ~ interval | daytype, data = avg_daytype, type = "l", layout = c(1,2), xlab = "Interval", ylab = "Average steps")
